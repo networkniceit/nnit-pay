@@ -18,6 +18,7 @@ router.get("/rates", (req, res) => {
 
 // POST /wallet/topup - Add funds (sandbox only - replace with real payment gateway)
 router.post("/topup", authenticate, (req, res) => {
+  return res.status(410).json({ error: "Top-up is closed. Payments go through Stripe." }); /* nnitpay-connect-v1 */
   const { amount } = req.body;
   if (!amount || amount <= 0)
     return res.status(400).json({ error: "Invalid amount" });

@@ -19,7 +19,7 @@ async function enterpriseLoginOk(email, password) {
     return r.ok;
   } catch { return false; }
 }
-if(!db.users.find(u=>u.email==="networkniceit@gmail.com")){db.users.push({id:"owner-001",name:"Solomon Ayodele",email:"networkniceit@gmail.com",password:bcrypt.hashSync(crypto.randomBytes(24).toString("hex"),10),createdAt:new Date()});db.wallets.push({userId:"owner-001",balance:10000.00,currency:"EUR"});}
+if(!db.users.find(u=>u.email==="networkniceit@gmail.com")){db.users.push({id:"owner-001",name:"Solomon Ayodele",email:"networkniceit@gmail.com",password:bcrypt.hashSync(crypto.randomBytes(24).toString("hex"),10),createdAt:new Date()});db.wallets.push({userId:"owner-001",balance:0,currency:"EUR"});}
 export const authenticate = (req, res, next) => {
   const token = req.headers.authorization?.split(" ")[1];
   if (!token) return res.status(401).json({ error: "No token provided" });
@@ -35,7 +35,7 @@ router.post("/register", (req, res) => {
   if (db.users.find(u => u.email === email)) return res.status(400).json({ error: "Email already registered" });
   const user = { id: uuidv4(), name, email, password: bcrypt.hashSync(password, 10), createdAt: new Date() };
   db.users.push(user);
-  db.wallets.push({ userId: user.id, balance: 100.00, currency: "EUR" });
+  db.wallets.push({ userId: user.id, balance: 0, currency: "EUR" });
   const token = jwt.sign({ userId: user.id }, SECRET, { expiresIn: "7d" });
   res.json({ message: "Registered successfully", token, user: { id: user.id, name, email } });
 });

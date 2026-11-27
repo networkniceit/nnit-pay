@@ -1,6 +1,6 @@
 export const db = {
   users: [{ id: "owner-001", name: "Solomon Ayodele", email: "networkniceit@gmail.com", password: "NNIT@2024", createdAt: new Date() }],
-  wallets: [{ userId: "owner-001", balance: 10000.00, currency: "EUR" }],
+  wallets: [{ userId: "owner-001", balance: 0, currency: "EUR" }],
   transactions: [],
   exchangeRates: {
     USD: 1, EUR: 0.92, GBP: 0.79, NGN: 1550, GHS: 15.2,

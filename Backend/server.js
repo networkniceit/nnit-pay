@@ -7,7 +7,9 @@ import authRoutes from "./auth.js";
 import walletRoutes from "./wallet.js";
 import transferRoutes from "./transfer.js";
 import transactionRoutes from "./transactions.js";
-import paymentRoutes from "./payment.js";
+import paymentRoutes, { webhookHandler, setNotifier } from "./payment.js";
+import connectRoutes from "./connect.js";
+import { notifyVpnWebhook } from "./transfer.js";
 import { initPersistence } from "./persist.js";
 
 dotenv.config();
@@ -16,6 +18,7 @@ const app = express();
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 app.use(cors());
+app.post("/payment/webhook", express.raw({ type: "application/json" }), webhookHandler);
 app.use(express.json());
 
 app.use("/auth", authRoutes);
@@ -23,6 +26,8 @@ app.use("/wallet", walletRoutes);
 app.use("/transfer", transferRoutes);
 app.use("/transactions", transactionRoutes);
 app.use("/payment", paymentRoutes);
+app.use("/connect", connectRoutes);
+setNotifier(notifyVpnWebhook);
 
 app.get("/", (req, res) => res.sendFile(join(__dirname, "index.html")));
 

@@ -13,7 +13,8 @@ const convert = (amount, from, to) => {
   return parseFloat((inUSD * rates[to]).toFixed(2));
 };
 
-async function notifyVpnWebhook(tx) {
+export async function notifyVpnWebhook(tx) {
+  if (tx.amountInEUR == null) return;
   console.log('[webhook-debug] notifyVpnWebhook called for tx:', tx.id);
 
   const webhookUrl = process.env.VPN_WEBHOOK_URL;
@@ -59,6 +60,7 @@ async function notifyVpnWebhook(tx) {
 
 // POST /transfer - Send money
 router.post("/", authenticate, async (req, res) => {
+  return res.status(410).json({ error: "Wallet transfers are closed. Send money with POST /payment/checkout (Stripe)." }); /* nnitpay-connect-v1 */
   try {
     const { receiverEmail, amount, currency, note } = req.body;
     if (!receiverEmail || !amount || !currency)
