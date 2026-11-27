@@ -510,6 +510,53 @@ function doLogout(){
   if(token){try{const d=await apiFetch('/auth/me');if(d.id){me=d;launch();}else{localStorage.removeItem('nnit_token');token=null;}}catch{}}
 })();const savedEmail=localStorage.getItem('nnit_last_email');const savedName=localStorage.getItem('nnit_last_name');if(savedEmail){document.getElementById('loginEmail').value=savedEmail;}if(savedName){const chip=document.querySelector('.auth-sub');if(chip)chip.textContent='Welcome back, '+savedName.split(' ')[0]+' �" enter your password to continue';}
 </script>
+<script>/* nnitpay-ui-v1 */
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var hide=function(e){if(e)e.style.display='none'};
+ hide($('tab-bank'));
+ document.querySelectorAll('.wbtn').forEach(function(b){var t=b.textContent;if(/Bank Transfer/.test(t))hide(b);if(/Add Money/.test(t))b.textContent='Get paid'});
+ var tt=$('tab-topup');if(tt)tt.textContent='💳 Get paid';
+ var wl=document.querySelector('.wlabel');if(wl)wl.textContent='Payments through Stripe';
+ hide($('wBalance'));var wc=document.querySelector('.wcur');if(wc)wc.textContent='Money goes straight to the receiver. NNIT Pay never holds it.';
+ var pane=$('pane-topup');
+ if(pane)pane.innerHTML='<div class="section-title">Get paid</div><p style="margin:8px 0 14px;line-height:1.5">To receive money, as a person or as a store, set up payouts once with Stripe. Stripe checks who you are and pays out to your bank.</p><div id="connectAlert" class="alert err"></div><div id="connectOk" class="alert ok"></div><button class="btn primary full" id="connectBtn" onclick="startPayoutSetup()">Set up payouts</button><div id="connectState" style="margin-top:12px;opacity:.85"></div>';
+ window.startPayoutSetup=async function(){
+  try{var d=await apiFetch('/connect/onboard',{method:'POST',body:JSON.stringify({})});
+   if(d.error)return toast('connectAlert',d.error);
+   location.href=d.url;}catch(e){toast('connectAlert','Cannot connect');}
+ };
+ window.loadConnect=async function(){
+  try{var d=await apiFetch('/connect/status');var s=$('connectState');if(!s||d.error)return;
+   s.textContent=!d.setUp?'Payouts are not set up yet.':(d.canReceive?'Payouts are ready. You can receive money.':'Payout setup is not finished. Press the button to continue.');
+   var b=$('connectBtn');if(b)b.textContent=d.canReceive?'Update payout details':(d.setUp?'Continue payout setup':'Set up payouts');}catch(e){}
+ };
+ window.doSend=async function(){
+  var receiverEmail=$('recvEmail').value.trim();var amount=parseFloat($('sendAmt').value);var currency=$('sendCur').value;var note=$('sendNote').value.trim();
+  if(!receiverEmail)return toast('sendErr','Enter recipient email');
+  if(!amount||amount<=0)return toast('sendErr','Enter a valid amount');
+  try{var d=await apiFetch('/payment/checkout',{method:'POST',body:JSON.stringify({receiverEmail:receiverEmail,amount:amount,currency:currency,note:note})});
+   if(d.error)return toast('sendErr',d.error);
+   try{sessionStorage.setItem('nnitPayPending',d.transactionId)}catch(e){}
+   location.href=d.url;}catch(e){toast('sendErr','Cannot connect');}
+ };
+ window.instantTopup=function(){toast('instantErr','Top-up is closed. Payments go through Stripe.')};
+ window.payWithCard=function(){toast('cardErr','Top-up is closed. Payments go through Stripe.')};
+ window.doBankTransfer=function(){toast('bankErr','Bank transfers are not available yet')};
+ var first=true;var lw=window.loadWallet;
+ window.loadWallet=async function(){
+  try{await lw()}catch(e){}
+  hide($('wBalance'));
+  if(first){first=false;window.loadConnect();
+   var p=new URLSearchParams(location.search);var id=p.get('paid');if(!id){try{id=sessionStorage.getItem('nnitPayPending')}catch(e){}}
+   if(id&&(p.get('paid')||p.get('cancelled')===null)){
+    try{var d=await apiFetch('/payment/status/'+id);
+     if(d.status==='completed'){showPane('history');try{sessionStorage.removeItem('nnitPayPending')}catch(e){}alert_('Payment of '+d.amount+' '+d.currency+' completed.');}
+     else if(d.status==='pending'&&p.get('paid')){alert_('Payment is still being confirmed. Check History in a moment.');}}catch(e){}}}
+  function alert_(m){toast('sendOk',m,'ok');showPane('send');}
+ };
+})();
+</script>
 </body>
 </html>
 
