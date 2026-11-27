@@ -4,7 +4,7 @@
 import express from "express";
 import { db } from "./db.js";
 import { authenticate } from "./auth.js";
-import { getStripe, baseUrl } from "./stripeClient.js";
+import { getStripe, safeReturn } from "./stripeClient.js";
 const router = express.Router();
 
 const COUNTRY = (process.env.PAY_DEFAULT_COUNTRY || "DE").toUpperCase();
@@ -26,9 +26,10 @@ router.post("/onboard", authenticate, async (req, res) => {
       user.stripeAccountId = acct.id;
       user.accountKind = kind;
     }
+    const back = safeReturn(req.body && req.body.returnUrl);
     const link = await stripe.accountLinks.create({
       account: user.stripeAccountId, type: "account_onboarding",
-      refresh_url: baseUrl() + "/?connect=refresh", return_url: baseUrl() + "/?connect=done"
+      refresh_url: back + "?connect=refresh", return_url: back + "?connect=done"
     });
     res.json({ url: link.url, accountKind: user.accountKind || "person" });
   } catch (err) { res.status(500).json({ error: err.message }); }

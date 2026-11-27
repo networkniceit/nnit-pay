@@ -14,3 +14,14 @@ export async function getStripe() {
   return cached;
 }
 export const baseUrl = () => (process.env.PAY_PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? "https://" + process.env.RAILWAY_PUBLIC_DOMAIN : "https://nnit-pay-production.up.railway.app")).replace(/\/+$/, "");
+
+// Where Stripe may send the person back to: this server or the NNIT Enterprise web app. Anything else is ignored.
+const ALLOWED = () => [baseUrl(), "https://nnit-enterprise-web-production.up.railway.app"].concat(String(process.env.PAY_ALLOWED_RETURN || "").split(",").map(x => x.trim()).filter(Boolean)).map(x => x.replace(/\/+$/, ""));
+export function safeReturn(u) {
+  try {
+    const x = new URL(String(u));
+    const origin = x.origin;
+    if (x.protocol === "https:" && ALLOWED().includes(origin)) return origin + x.pathname.replace(/\/+$/, "");
+  } catch { /* not a link */ }
+  return baseUrl();
+}

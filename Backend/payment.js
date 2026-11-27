@@ -5,7 +5,7 @@ import express from "express";
 import { v4 as uuidv4 } from "uuid";
 import { db } from "./db.js";
 import { authenticate } from "./auth.js";
-import { getStripe, baseUrl } from "./stripeClient.js";
+import { getStripe, safeReturn } from "./stripeClient.js";
 const router = express.Router();
 
 export const FEE_RATE = 0.015;
@@ -46,6 +46,7 @@ router.post("/checkout", authenticate, async (req, res) => {
     if (!receiver.stripeAccountId) return res.status(409).json({ error: "The receiver has not set up payouts yet" });
     const acct = await stripe.accounts.retrieve(receiver.stripeAccountId);
     if (!acct.charges_enabled) return res.status(409).json({ error: "The receiver has not finished payout setup" });
+    const back = safeReturn(req.body && req.body.returnUrl);
     const fee = Math.round(cents * FEE_RATE);
     const txId = uuidv4();
     const session = await stripe.checkout.sessions.create({
@@ -54,8 +55,8 @@ router.post("/checkout", authenticate, async (req, res) => {
       payment_intent_data: { application_fee_amount: fee, transfer_data: { destination: receiver.stripeAccountId } },
       customer_email: sender.email,
       metadata: { txId, senderId: sender.id, receiverId: receiver.id },
-      success_url: baseUrl() + "/?paid=" + txId,
-      cancel_url: baseUrl() + "/?cancelled=" + txId
+      success_url: back + "?paid=" + txId,
+      cancel_url: back + "?cancelled=" + txId
     });
     const tx = {
       id: txId, senderId: sender.id, senderName: sender.name, senderEmail: sender.email,
